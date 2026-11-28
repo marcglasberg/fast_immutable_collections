@@ -957,13 +957,17 @@ abstract class IMap<K, V> // ignore: must_be_immutable
   /// Note: We use the **CACHED** hashCodes. If any of the hashCodes is `null` it
   /// means we don't have this information yet, and we don't calculate it.
   bool _isUnequalByHashCode(IMap other) {
-    // The hashCode also depends on the config, and when comparing by identity it
-    // depends on the identity of the internals. So it can only be used to compare
-    // the items when both collections compare by equality, with the same config.
+    // The hashCode also depends on the config. When comparing by identity,
+    // it depends on the collection object's identity, not its contents.
+    // Only use hashes to compare items when both collections use deep
+    // equality with the same config.
     if (!isDeepEquals || config != other.config) return false;
 
-    final int? hashCode1 = _hashCode, hashCode2 = other._hashCode;
-    return hashCode1 != null && hashCode2 != null && hashCode1 != hashCode2;
+    final hashCode1 = _hashCode;
+    if (hashCode1 == null) return false;
+
+    final hashCode2 = other._hashCode;
+    return hashCode2 != null && hashCode1 != hashCode2;
   }
 
   /// Will return `true` if the maps internals are the same instances

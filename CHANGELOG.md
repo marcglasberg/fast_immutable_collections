@@ -2,6 +2,10 @@ Sponsored by [MyText.ai](https://mytext.ai)
 
 [![](./example/SponsoredByMyTextAi.jpg)](https://mytext.ai)
 
+## 12.0.2
+
+* Small performance improvement when comparing collections.
+
 ## 12.0.1
 
 * **Breaking change:** `IList`, `ISet` and `IMap` that compare by identity
