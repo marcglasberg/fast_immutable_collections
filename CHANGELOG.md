@@ -1,7 +1,5 @@
 Sponsored by [MyText.ai](https://mytext.ai)
 
-[![](./example/SponsoredByMyTextAi.jpg)](https://mytext.ai)
-
 ## 12.1.0
 
 * Added `indexWhere`, `lastIndexOf`, `lastIndexWhere`, `sublist` and `reversed` to `ListSetView`.
