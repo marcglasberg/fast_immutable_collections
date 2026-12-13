@@ -472,6 +472,20 @@ void main() {
     reversed = [1, 2, 3, 4, 5].reversedView;
     reversed.setAll(1, [-10, -100]);
     expect(reversed, [5, -10, -100, 2, 1]);
+
+    // A single element.
+    reversed = [1, 2, 3, 4, 5].reversedView;
+    reversed.setAll(2, [-10]);
+    expect(reversed, [5, 4, -10, 2, 1]);
+
+    // More than two elements.
+    reversed = [1, 2, 3, 4, 5].reversedView;
+    reversed.setAll(0, [-10, -100, -1000]);
+    expect(reversed, [-10, -100, -1000, 2, 1]);
+
+    reversed = [1, 2, 3, 4, 5].reversedView;
+    reversed.setAll(1, [-10, -100, -1000]);
+    expect(reversed, [5, -10, -100, -1000, 1]);
   });
 
   test("reversedView.setRange", () {
