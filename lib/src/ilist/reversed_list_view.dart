@@ -184,8 +184,10 @@ class ReversedListView<T> implements List<T> {
   Iterable<T> get reversed => list;
 
   @override
-  void setAll(int index, Iterable<T> iterable) =>
-      list.setAll(length - index - 2, iterable.toList().reversed);
+  void setAll(int index, Iterable<T> iterable) {
+    final List<T> items = iterable.toList();
+    list.setAll(length - index - items.length, items.reversed);
+  }
 
   @override
   void setRange(int start, int end, Iterable<T> iterable, [int skipCount = 0]) => list.setRange(
