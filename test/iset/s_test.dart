@@ -31,7 +31,8 @@ void main() {
   });
 
   test("whereType", () {
-    expect((SExample(<num>{1, 2, 1.5}).whereType<double>()), {1.5});
+    final numbers = <num>{1, 2, 1.5};
+    expect(SExample(numbers).whereType<double>(), numbers.whereType<double>());
   });
 
   test("elementAt", () {

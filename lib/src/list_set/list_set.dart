@@ -69,7 +69,7 @@ class ListSet<T> implements Set<T>, List<T> {
   bool any(Predicate<T> test) => _list.any(test);
 
   @override
-  ListSet<E> cast<E>() => ListSet<E>._(_set.cast<E>(), _list.cast<E>());
+  ListSet<E> cast<E>() => _CastListSet<T, E>(this);
 
   @override
   void clear() {
@@ -199,6 +199,10 @@ class ListSet<T> implements Set<T>, List<T> {
   @override
   Iterable<T> where(Predicate<T> test) => _list.where(test);
 
+  /// Returns the elements of type [E] in iteration order.
+  ///
+  /// When compiled to JavaScript, `whereType<double>()` also includes integers.
+  /// See [Numbers in Dart](https://dart.dev/resources/language/number-representation).
   @override
   Iterable<E> whereType<E>() => _list.whereType();
 
@@ -208,10 +212,32 @@ class ListSet<T> implements Set<T>, List<T> {
   @override
   T operator [](int index) => _list[index];
 
+  /// Replaces the item at [index] without changing the order of other items.
+  /// Throws [ArgumentError] if [value] already occurs at another index.
   @override
   void operator []=(int index, T value) {
-    // TODO: Implement
-    throw UnsupportedError("This is not yet supported, but will be in the future.");
+    final previous = _list[index];
+    if (identical(previous, value)) return;
+    if (_set.contains(value) && previous != value) {
+      throw ArgumentError.value(value, "value", "Already present at another index");
+    }
+
+    // Even equal objects must be replaced so that lookup returns the new one.
+    if (!_set.remove(previous)) {
+      // A non-reflexive value such as double.nan cannot be removed by equality.
+      _list[index] = value;
+      _set
+        ..clear()
+        ..addAll(_list);
+      return;
+    }
+    try {
+      _set.add(value);
+    } catch (_) {
+      _set.add(previous);
+      rethrow;
+    }
+    _list[index] = value;
   }
 
   @override
@@ -222,10 +248,11 @@ class ListSet<T> implements Set<T>, List<T> {
     throw UnsupportedError("Can't fillRange from a ListSet.");
   }
 
+  /// Replaces the first item using the same uniqueness check as [operator []=].
   @override
   set first(T value) {
-    // TODO: Implement
-    throw UnsupportedError("This is not yet supported, but will be in the future.");
+    if (isEmpty) throw StateError("No element");
+    this[0] = value;
   }
 
   @override
@@ -247,17 +274,22 @@ class ListSet<T> implements Set<T>, List<T> {
     throw UnsupportedError("Can't insertAll in a ListSet.");
   }
 
+  /// Replaces the last item using the same uniqueness check as [operator []=].
   @override
   set last(T value) {
-    // TODO: Implement
-    throw UnsupportedError("This is not yet supported, but will be in the future.");
+    if (isEmpty) throw StateError("No element");
+    this[length - 1] = value;
   }
 
   @override
   int lastIndexOf(T element, [int? start]) => _list.lastIndexOf(element, start);
 
+  /// Searches backwards from [start]. A negative start returns -1.
+  /// A null start or one at or beyond [length] starts at the last element.
   @override
-  int lastIndexWhere(Predicate<T> test, [int? start]) => _list.lastIndexWhere(test, start);
+  int lastIndexWhere(Predicate<T> test, [int? start]) =>
+      // JSArray does not clamp an out-of-range start like ListBase does.
+      _list.lastIndexWhere(test, start != null && start >= length ? null : start);
 
   @override
   set length(int newLength) {
@@ -281,8 +313,9 @@ class ListSet<T> implements Set<T>, List<T> {
 
   @override
   void replaceRange(int start, int end, Iterable<T> replacement) {
+    // Any replacement must preserve both the length and the uniqueness of the items.
     // TODO: Implement
-    throw UnsupportedError("This is not yet supported, but will be in the future.");
+    throw UnsupportedError("ListSet does not support replaceRange.");
   }
 
   @override
@@ -292,14 +325,16 @@ class ListSet<T> implements Set<T>, List<T> {
 
   @override
   void setAll(int index, Iterable<T> iterable) {
+    // Check uniqueness across the whole update so valid swaps are allowed.
     // TODO: Implement
-    throw UnsupportedError("This is not yet supported, but will be in the future.");
+    throw UnsupportedError("ListSet does not support setAll.");
   }
 
   @override
   void setRange(int start, int end, Iterable<T> iterable, [int skipCount = 0]) {
+    // Overlapping writes must keep the list and membership set in sync.
     // TODO: Implement
-    throw UnsupportedError("This is not yet supported, but will be in the future.");
+    throw UnsupportedError("ListSet does not support setRange.");
   }
 
   @override
@@ -319,4 +354,21 @@ class ListSet<T> implements Set<T>, List<T> {
   /// If the [set] is already of type [ListSet], return the same instance.
   /// This is unsafe because a [ListSetView] is fixed size, but the given [set] may not.
   static ListSet<T> unsafeView<T>(Set<T> set) => (set is ListSet<T>) ? set : ListSetView<T>(set);
+}
+
+// Write through the original type so a narrow cast can replace an item
+// without having to cast the old value, and a bad write fails before removal.
+class _CastListSet<S, T> extends ListSet<T> {
+  final ListSet<S> _source;
+
+  _CastListSet(this._source) : super._(_source._set.cast<T>(), _source._list.cast<T>());
+
+  @override
+  void operator []=(int index, T value) => _source[index] = value as S;
+
+  @override
+  ListSet<R> cast<R>() => _source.cast<R>();
+
+  @override
+  ListSet<T> get reversedView => _source.reversedView.cast<T>();
 }

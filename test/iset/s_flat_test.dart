@@ -427,7 +427,8 @@ void main() {
   });
 
   test("whereType", () {
-    expect((SFlat(<num>[1, 2, 1.5]).whereType<double>()), [1.5]);
+    final numbers = <num>{1, 2, 1.5};
+    expect(SFlat(numbers).whereType<double>(), numbers.whereType<double>());
   });
 
   test("anyItem", () {

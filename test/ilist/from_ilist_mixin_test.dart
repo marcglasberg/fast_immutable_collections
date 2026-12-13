@@ -577,6 +577,9 @@ void main() {
     final Students students = Students([james, sara, lucy, sara]);
 
     expect(students.lastIndexWhere((Student? student) => student!.name == "Sara"), 3);
+    expect(students.lastIndexWhere((student) => student == sara, 2), 1);
+    expect(() => students.lastIndexWhere((_) => true, -1), throwsArgumentError);
+    expect(students.lastIndexWhere((_) => true, students.length), 3);
   });
 
   test("lastOr", () {

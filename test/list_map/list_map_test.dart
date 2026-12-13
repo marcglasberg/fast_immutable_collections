@@ -286,13 +286,11 @@ void main() {
   });
 
   test("addAll", () {
-    // TODO: This is not yet supported, but will be in the future.
     expect(() => ListMap.of({"b": 1, "a": 2, "c": 10}).addAll({"a": 3, "d": 10}),
         throwsUnsupportedError);
   });
 
-  test("addAll", () {
-    // TODO: This is not yet supported, but will be in the future.
+  test("addEntries", () {
     expect(
         () =>
             ListMap.of({"b": 1, "a": 2, "c": 10}).addEntries([MapEntry("a", 3), MapEntry("d", 10)]),
@@ -386,7 +384,6 @@ void main() {
   });
 
   test("update", () {
-    // TODO: This is not yet supported, but will be in the future.
     expect(() => ListMap.of({"b": 1, "a": 2, "c": 10}).update("d", (int value) => 2 * value),
         throwsUnsupportedError);
   });
@@ -487,10 +484,8 @@ void main() {
   });
 
   test("updateAll", () {
-    // TODO: This is not yet supported, but will be in the future.
-    expect(
-        () => ListMap.of({"b": 1, "a": 2, "c": 10}).updateAll((String key, int value) => 2 * value),
-        throwsUnsupportedError);
+    final map = ListMap.of({"b": 1, "a": 2, "c": 10})..updateAll((key, value) => 2 * value);
+    expect(map, {"b": 2, "a": 4, "c": 20});
   });
 
   test("get", () {

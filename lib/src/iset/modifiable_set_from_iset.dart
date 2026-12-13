@@ -28,26 +28,18 @@ class ModifiableSetFromISet<T> with SetMixin<T> implements Set<T>, CanBeEmpty {
       : _iSet = iset,
         _set = iset == null ? {} : null;
 
-  @override
-  bool add(T value) {
-    _switchToMutableSetIfNecessary();
-    return _setAdd(value);
-  }
-
-  void _switchToMutableSetIfNecessary() {
+  Set<T> get _mutable {
     if (_set == null) {
       _set = _iSet!.unlock;
       _iSet = null;
     }
+    return _set!;
   }
 
-  bool _setAdd(T value) {
-    if (_set!.contains(value)) {
-      return false;
-    } else {
-      _set!.add(value);
-      return true;
-    }
+  @override
+  bool add(T value) {
+    if (_iSet != null && _iSet!.contains(value)) return false;
+    return _mutable.add(value);
   }
 
   @override
@@ -55,33 +47,149 @@ class ModifiableSetFromISet<T> with SetMixin<T> implements Set<T>, CanBeEmpty {
 
   @override
   T? lookup(covariant T element) {
-    final ISet<T>? iSet = _iSet;
-    return (iSet != null) ? iSet.lookup(element) : _set!.lookup(element);
+    final iSet = _iSet;
+    return iSet != null ? iSet.lookup(element) : _set!.lookup(element);
   }
 
   @override
   bool remove(Object? value) {
-    _switchToMutableSetIfNecessary();
-    return _setRemove(value);
+    if (_iSet != null && (value is! T || !_iSet!.contains(value))) return false;
+    return _mutable.remove(value);
   }
 
-  bool _setRemove(Object? value) {
-    if (_set!.contains(value)) {
-      _set!.remove(value);
-      return true;
-    } else {
-      return false;
+  @override
+  void clear() {
+    if (_set != null) {
+      _set!.clear();
+    } else if (_iSet!.isNotEmpty) {
+      _set = <T>{};
+      _iSet = null;
     }
   }
 
   @override
-  Iterator<T> get iterator => _set?.iterator ?? _iSet!.iterator;
+  void addAll(Iterable<T> elements) {
+    if (identical(elements, this)) return;
+    if (_iSet != null && !_iSet!.isFlushed) {
+      _editChain(elements, addItems: true);
+    } else {
+      super.addAll(elements);
+    }
+  }
 
   @override
-  Set<T> toSet() => _set ?? _iSet!.toSet();
+  void removeAll(Iterable<Object?> elements) {
+    if (identical(elements, this)) return clear();
+    if (_iSet != null && !_iSet!.isFlushed) {
+      _editChain(elements, addItems: false);
+    } else {
+      super.removeAll(elements);
+    }
+  }
+
+  // Checking every input against a deep chain can be quadratic. Use
+  // one hash table and adopt it only if an edit actually succeeds.
+  void _editChain(Iterable<Object?> elements, {required bool addItems}) {
+    Set<T>? copy;
+    for (final element in elements) {
+      final set = _set ?? (copy ??= _iSet!.unlock);
+      if (addItems ? set.add(element as T) : set.remove(element)) {
+        _set = set;
+        _iSet = null;
+      }
+    }
+  }
+
+  @override
+  void retainAll(Iterable<Object?> elements) {
+    if (identical(elements, this)) return;
+    // Use this set's equality, even when elements has a custom equality.
+    final remaining = toSet();
+    for (final item in elements) {
+      remaining.remove(item);
+    }
+    if (remaining.isEmpty) return;
+    if (remaining.length == length) return clear();
+    _mutable.removeAll(remaining);
+  }
+
+  @override
+  void removeWhere(bool Function(T) test) => _filter(test, true);
+
+  @override
+  void retainWhere(bool Function(T) test) => _filter(test, false);
+
+  // Until the first removal the source stays shared. Afterwards it is
+  // still safe to iterate it while removing from the private copy.
+  void _filter(bool Function(T) test, bool removeMatching) {
+    final source = _iSet;
+    if (source == null) {
+      if (removeMatching) {
+        _set!.removeWhere(test);
+      } else {
+        _set!.retainWhere(test);
+      }
+      return;
+    }
+    var remaining = source.length;
+    Set<T>? copy;
+    for (final item in source) {
+      final remove = test(item) == removeMatching;
+      if (!identical(_set, copy) || (copy != null && copy.length != remaining)) {
+        throw ConcurrentModificationError(this);
+      }
+      if (remove) {
+        (copy ??= _mutable).remove(item);
+        remaining--;
+      }
+    }
+  }
+
+  @override
+  Iterator<T> get iterator => _set?.iterator ?? _SetIterator<T>(this, _iSet!.iterator);
+
+  @override
+  Set<R> cast<R>() => T == R ? this as Set<R> : super.cast<R>();
+
+  @override
+  Set<T> toSet() {
+    final source = _iSet;
+    if (source == null) return _set!.toSet();
+    return Set<T>.of(source.config.sort ? source.flush : source);
+  }
+
+  @override
+  Set<T> intersection(Set<Object?> other) => {
+        for (final item in this)
+          if (other.contains(item)) item
+      };
+
+  @override
+  Set<T> difference(Set<Object?> other) => {
+        for (final item in this)
+          if (!other.contains(item)) item
+      };
 
   @override
   int get length => _iSet?.length ?? _set!.length;
 
   ISet<T?> get lock => _iSet ?? ISet<T?>(_set);
+}
+
+// Native iterators detect changes after detachment. An iterator created
+// before it must also reject the first structural change.
+class _SetIterator<T> implements Iterator<T> {
+  final ModifiableSetFromISet<T> view;
+  final Iterator<T> items;
+
+  _SetIterator(this.view, this.items);
+
+  @override
+  T get current => items.current;
+
+  @override
+  bool moveNext() {
+    if (view._set != null) throw ConcurrentModificationError(view);
+    return items.moveNext();
+  }
 }

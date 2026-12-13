@@ -71,17 +71,17 @@ void main() {
 
   test("withNullsRemoved", () {
     List<String?> list = ["a", "b", null];
-    expect(list.runtimeType.toString(), "List<String?>");
+    expect(list.runtimeType, <String?>[].runtimeType);
     expect(list.withNullsRemoved(), ["a", "b"]);
-    expect(list.withNullsRemoved().runtimeType.toString(), "List<String>");
+    expect(list.withNullsRemoved().runtimeType, <String>[].runtimeType);
 
     list = [null, null];
     expect(list.withNullsRemoved(), []);
-    expect(list.withNullsRemoved().runtimeType.toString(), "List<String>");
+    expect(list.withNullsRemoved().runtimeType, <String>[].runtimeType);
 
     List<String> other = ["a", "b"];
     expect(other.withNullsRemoved(), ["a", "b"]);
-    expect(other.withNullsRemoved().runtimeType.toString(), "List<String>");
+    expect(other.withNullsRemoved().runtimeType, <String>[].runtimeType);
   });
 
   test("sortOrdered", () {

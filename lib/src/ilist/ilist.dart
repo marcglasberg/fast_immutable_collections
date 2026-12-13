@@ -1184,6 +1184,10 @@ abstract class IList<T> // ignore: must_be_immutable
   Iterable<T> whereNot(Predicate<T> test) => _l.where((e) => !test(e));
 
   /// Returns an [Iterable] with all elements that have type [E].
+  ///
+  /// When compiled to JavaScript, `whereType<double>()` also includes integers.
+  /// Dart uses a single numeric representation on that platform.
+  /// See [Numbers in Dart](https://dart.dev/resources/language/number-representation).
   @override
   Iterable<E> whereType<E>() => _l.whereType<E>();
 
@@ -1601,7 +1605,8 @@ abstract class IList<T> // ignore: must_be_immutable
   /// Searches the list from index [start] to `0`.
   /// The first time an object `obj` is encountered such that `test(obj)` is `true`,
   /// the index of `obj` is returned.
-  /// If [start] is omitted, it defaults to the [length] of the list.
+  /// If [start] is omitted, null or at least [length], the search starts
+  /// at the last element. A negative [start] throws [ArgumentError].
   ///
   /// ```dart
   /// final IList<String> notes = ['do', 're', 'mi', 're'].lock;
@@ -1609,7 +1614,7 @@ abstract class IList<T> // ignore: must_be_immutable
   /// notes.lastIndexWhere((note) => note.startsWith('r'), 2);    // 1
   /// ```
   ///
-  /// Returns `-1` if [element] is not found.
+  /// Returns `-1` if no element satisfies [test].
   ///
   /// ```dart
   /// notes.lastIndexWhere((note) => note.startsWith('k'));       // -1

@@ -185,43 +185,50 @@ class ListMap<K, V> implements Map<K, V> {
   /// However, if the key is not already present, this will throw an error.
   @override
   void operator []=(K key, V value) {
-    if (containsKey(key)) {
-      _map[key] = value;
-    } else
-      throw UnsupportedError("Can't add a new key to the map.");
+    _checkKey(key);
+    _map[key] = value;
   }
 
+  void _checkKey(K key) {
+    if (!containsKey(key)) throw UnsupportedError("Can't add a new key to the map.");
+  }
+
+  /// Replaces values without changing the order of the keys.
+  /// Throws [UnsupportedError] before writing if [other] contains a new key.
   @override
   void addAll(Map<K, V> other) {
-    // TODO: Implement
-    throw UnsupportedError("This is not yet supported, but will be in the future.");
+    if (identical(other, this)) return;
+    for (final key in other.keys) {
+      _checkKey(key);
+    }
+    other.forEach((key, value) => this[key] = value);
   }
 
-  /// Inserts [key]/[value] at position [index].
-  ///
-  /// If the [key] already exists, the previous one will first be removed.
-  ///
-  /// Then, it will shift all objects at or after the index towards the end of the list,
-  /// and add it at the given position.
-  ///
-  /// This only works if the `ListMap` is growable.
-  /// The [index] value must be non-negative and no greater than [length].
-  ///
+  // ListMap has a fixed set of keys. Reject insert even for existing keys
+  // so callers can rely on the same rule regardless of the map's contents.
   void insert(int index, K key, V value) {
-    // TODO: Implement
-    throw UnsupportedError("This is not yet supported, but will be in the future.");
+    throw UnsupportedError("Can't insert into a ListMap.");
   }
 
+  /// Replaces values for existing keys. The last entry for each key wins.
+  /// Throws [UnsupportedError] before writing if any key is new.
   @override
   void addEntries(Iterable<MapEntry<K, V>> newEntries) {
-    // TODO: Implement
-    throw UnsupportedError("This is not yet supported, but will be in the future.");
+    // A lazy source may only be iterable once, or may read this map.
+    final pending = newEntries is List<MapEntry<K, V>> ? null : <MapEntry<K, V>>[];
+    for (final entry in newEntries) {
+      _checkKey(entry.key);
+      pending?.add(entry);
+    }
+    for (final entry in pending ?? newEntries) {
+      this[entry.key] = entry.value;
+    }
   }
 
   @override
   ListMap<RK, RV> cast<RK, RV>() => ListMap<RK, RV>._(_map.cast<RK, RV>(), _list.cast<RK>());
 
-  // TODO: Implement
+  // Clearing the map would remove keys from its fixed-size key list.
   @override
   void clear() => throw UnsupportedError("Can't clear a ListMap.");
 
@@ -285,16 +292,21 @@ class ListMap<K, V> implements Map<K, V> {
     throw UnsupportedError("Can't removeWhere from a ListMap.");
   }
 
-  // TODO: Implement
+  /// Updates an existing value. A missing key throws [UnsupportedError]
+  /// without invoking either callback, since the map has a fixed size.
   @override
   V update(K key, V Function(V value) update, {V Function()? ifAbsent}) {
-    throw UnsupportedError("This is not yet supported, but will be in the future.");
+    _checkKey(key);
+    return _map.update(key, update);
   }
 
-  // TODO: Implement
+  /// Updates values in key order. Do not reorder the keys during iteration.
+  /// If [update] throws, earlier updates remain in place.
   @override
   void updateAll(V Function(K key, V value) update) {
-    throw UnsupportedError("This is not yet supported, but will be in the future.");
+    for (final key in _list) {
+      _map[key] = update(key, _map[key] as V);
+    }
   }
 
   /// Shuffles the keys of this map randomly.

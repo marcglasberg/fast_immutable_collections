@@ -421,6 +421,7 @@ void main() {
   });
 
   test("whereType", () {
-    expect((LFlat(<num>[1, 2, 1.5]).whereType<double>()), [1.5]);
+    final numbers = <num>[1, 2, 1.5];
+    expect(LFlat(numbers).whereType<double>(), numbers.whereType<double>());
   });
 }

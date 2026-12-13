@@ -779,7 +779,8 @@ abstract class ISet<T> // ignore: must_be_immutable
   /// If this set contains instances which cannot be cast to [R],
   /// it will throw an error.
   @override
-  Iterable<R> cast<R>() => _s.cast<R>();
+  // Casting the backing ListSet directly would expose its writable list API.
+  Iterable<R> cast<R>() => Iterable.castFrom<T, R>(this);
 
   /// Returns `true` if the collection contains an element equal to [element], `false` otherwise.
   @override
@@ -936,7 +937,11 @@ abstract class ISet<T> // ignore: must_be_immutable
   @override
   Iterable<T> where(Predicate<T> test) => _s.where(test);
 
-  /// Returns an [ISet] with all elements that have type [E].
+  /// Returns an [Iterable] with all elements that have type [E].
+  ///
+  /// When compiled to JavaScript, `whereType<double>()` also includes integers.
+  /// Dart uses a single numeric representation on that platform.
+  /// See [Numbers in Dart](https://dart.dev/resources/language/number-representation).
   @override
   Iterable<E> whereType<E>() => _s.whereType<E>();
 

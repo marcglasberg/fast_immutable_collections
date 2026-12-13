@@ -239,7 +239,8 @@ void main() {
   });
 
   test("[]=", () {
-    expect(() => ListSet.of([1, 10, 50, -2, 8, 10, -2, 20])[3] = 1000, throwsUnsupportedError);
+    final set = ListSet.of([1, 10, 50, -2, 8, 10, -2, 20])..[3] = 1000;
+    expect(set.toList(), [1, 10, 50, 1000, 8, 20]);
   });
 
   test("fillRange", () {
@@ -248,7 +249,8 @@ void main() {
   });
 
   test("first setter", () {
-    expect(() => ListSet.of([1, 10, 50, -2, 8, 10, -2, 20]).first = 1000, throwsUnsupportedError);
+    final set = ListSet.of([1, 10, 50, -2, 8, 10, -2, 20])..first = 1000;
+    expect(set.toList(), [1000, 10, 50, -2, 8, 20]);
   });
 
   test("insert", () {
@@ -264,7 +266,8 @@ void main() {
   });
 
   test("last setter", () {
-    expect(() => ListSet.of([1, 10, 50, -2, 8, 10, -2, 20]).last = 1000, throwsUnsupportedError);
+    final set = ListSet.of([1, 10, 50, -2, 8, 10, -2, 20])..last = 1000;
+    expect(set.toList(), [1, 10, 50, -2, 8, 1000]);
   });
 
   test("length setter", () {

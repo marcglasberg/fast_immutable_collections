@@ -23,37 +23,30 @@ class ListMapView<K, V> implements ListMap<K, V> {
 
   @override
   V getOrThrow(K key) {
-    if (containsKey(key)) {
-      return (_map[key] as V);
-    } else
-      throw StateError("Key does not exist: '$key'");
+    final value = _map[key];
+    if (value != null || _map.containsKey(key)) return value as V;
+    throw StateError("Key does not exist: '$key'");
   }
 
-  @override
-  void operator []=(K key, V? value) {
-    // TODO: Implement
-    throw UnsupportedError("This is not yet supported, but will be in the future.");
-  }
+  // The view shares the caller's map and is read-only, even for existing keys.
+  // Forwarding any write would change the original map.
+  Never _unsupported() => throw UnsupportedError("Can't modify a ListMapView.");
 
   @override
-  void addAll(Map other) {
-    // TODO: Implement
-    throw UnsupportedError("This is not yet supported, but will be in the future.");
-  }
+  void operator []=(K key, V? value) => _unsupported();
 
   @override
-  void addEntries(Iterable<MapEntry> newEntries) {
-    // TODO: Implement
-    throw UnsupportedError("This is not yet supported, but will be in the future.");
-  }
+  void addAll(Map other) => _unsupported();
 
   @override
-  ListMap<RK, RV> cast<RK, RV>() => ListMap.unsafe(_map.cast<RK, RV>());
+  void addEntries(Iterable<MapEntry> newEntries) => _unsupported();
 
   @override
-  void clear() {
-    throw UnsupportedError("Can't clear a ListMap.");
-  }
+  ListMap<RK, RV> cast<RK, RV>() =>
+      K == RK && V == RV ? this as ListMap<RK, RV> : ListMapView<RK, RV>(_map.cast<RK, RV>());
+
+  @override
+  void clear() => _unsupported();
 
   @override
   bool containsKey(covariant K? key) => _map.containsKey(key);
@@ -66,15 +59,15 @@ class ListMapView<K, V> implements ListMap<K, V> {
 
   /// Return the key/value entry for the given [key], or throws if [key] is not in the map.
   @override
-  MapEntry<K, V> entry(K key) => _map.containsKey(key) //
-      ? MapEntry(key, _map[key] as V)
-      : throw StateError("Key not found.");
+  MapEntry<K, V> entry(K key) => entryOrNull(key) ?? (throw StateError("Key not found."));
 
   /// Return the key/value entry for the given [key], or `null` if [key] is not in the map.
   @override
-  MapEntry<K, V>? entryOrNull(K key) => _map.containsKey(key) //
-      ? MapEntry(key, _map[key] as V)
-      : null;
+  MapEntry<K, V>? entryOrNull(K key) {
+    final value = _map[key];
+    if (value == null && !_map.containsKey(key)) return null;
+    return MapEntry(key, value as V);
+  }
 
   /// Return the key/value entry for the given [key].
   /// If the [key] is not in the map, return `MapEntry(key, null)`.
@@ -100,31 +93,21 @@ class ListMapView<K, V> implements ListMap<K, V> {
   Map<K2, V2> map<K2, V2>(MapEntry<K2, V2> Function(K key, V value) f) => _map.map(f);
 
   @override
-  V putIfAbsent(K key, Function() ifAbsent) {
-    throw UnsupportedError("Can't putIfAbsent into a ListMap.");
-  }
+  V putIfAbsent(K key, Function() ifAbsent) => _unsupported();
 
   @override
-  V? remove(Object? key) {
-    throw UnsupportedError("Can't remove from a ListMap.");
-  }
+  V? remove(Object? key) => _unsupported();
 
   @override
-  void removeWhere(bool Function(K key, V value) predicate) {
-    throw UnsupportedError("Can't removeWhere from a ListMap.");
-  }
+  void removeWhere(bool Function(K key, V value) predicate) => _unsupported();
+
+  // Reject updates before calling user code, even if the callback would
+  // return the current value.
+  @override
+  V update(K key, Function(V value) update, {Function()? ifAbsent}) => _unsupported();
 
   @override
-  V update(K key, Function(V value) update, {Function()? ifAbsent}) {
-    // TODO: Implement
-    throw UnsupportedError("This is not yet supported, but will be in the future.");
-  }
-
-  @override
-  void updateAll(V? Function(K key, V value) update) {
-    // TODO: Implement
-    throw UnsupportedError("This is not yet supported, but will be in the future.");
-  }
+  void updateAll(V? Function(K key, V value) update) => _unsupported();
 
   @override
   Iterable<V> get values => _map.values;
@@ -154,21 +137,15 @@ class ListMapView<K, V> implements ListMap<K, V> {
     }
   }
 
+  // Both shuffle and sort would require a separate key order. The view
+  // always follows the backing map's iteration order.
   @override
-  void shuffle([Random? random]) {
-    // TODO: Implement
-    throw UnsupportedError("This is not yet supported, but will be in the future.");
-  }
+  void shuffle([Random? random]) => _unsupported();
 
   @override
-  void sort([int Function(K a, K b)? compare]) {
-    // TODO: Implement
-    throw UnsupportedError("This is not yet supported, but will be in the future.");
-  }
+  void sort([int Function(K a, K b)? compare]) => _unsupported();
 
+  // Map has no positional insertion, and adding a key would resize the source.
   @override
-  void insert(int index, K key, V value) {
-    // TODO: Implement
-    throw UnsupportedError("This is not yet supported, but will be in the future.");
-  }
+  void insert(int index, K key, V value) => _unsupported();
 }

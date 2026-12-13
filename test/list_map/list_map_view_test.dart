@@ -2,6 +2,7 @@
 // and Philippe Fanaro https://github.com/psygo
 // For more info, see: https://pub.dartlang.org/packages/fast_immutable_collections
 // ignore_for_file: prefer_const_constructors, prefer_final_locals, prefer_final_in_for_each
+import "dart:collection";
 import "dart:math";
 
 import "package:fast_immutable_collections/fast_immutable_collections.dart";
@@ -9,6 +10,66 @@ import "package:test/test.dart";
 
 void main() {
   //
+  test("cast is lazy, read-only and keeps keys, values and entries live", () {
+    final source = <Object?, Object?>{"a": 1, 2: "x"};
+    final view = ListMapView(source);
+    expect(view.cast<Object?, Object?>(), same(view));
+    final cast = view.cast<String, int>();
+    final keys = cast.keys;
+    final values = cast.values;
+    final entries = cast.entries;
+    expect(cast["a"], 1);
+    expect(() => keys.last, throwsA(isA<TypeError>()));
+    expect(() => values.last, throwsA(isA<TypeError>()));
+    expect(() => cast["a"] = 2, throwsUnsupportedError);
+    expect(() => cast.insert(0, "b", 2), throwsUnsupportedError);
+    expect(() => cast.sort(), throwsUnsupportedError);
+    expect(cast.cast<Object?, Object?>()[2], "x");
+    source
+      ..remove(2)
+      ..["b"] = 3;
+    expect(keys, ["a", "b"]);
+    expect(values, [1, 3]);
+    expect(entries.map((e) => e.key), keys);
+    expect(cast.entryAt(1).value, 3);
+    final it = entries.iterator..moveNext();
+    source.clear();
+    expect(it.moveNext, throwsConcurrentModificationError);
+    expect(cast, isEmpty);
+  });
+
+  test("present nulls, absent keys, iteration order and independent map result", () {
+    final source = <String?, int?>{null: 1, "a": null, "b": 1};
+    final view = ListMapView(source);
+    expect(view.containsKey(null), isTrue);
+    expect(view.containsValue(null), isTrue);
+    expect(view.getOrThrow("a"), isNull);
+    expect(view.entry("a").value, isNull);
+    expect(view.entryOrNull("a")!.key, "a");
+    expect(view.entryOrNullValue("missing").value, isNull);
+    expect(view[null], 1);
+    final keys = source.keys.toList();
+    for (final key in [...keys, "missing"]) {
+      for (var start = -1; start <= keys.length; start++) {
+        expect(view.indexOfKey(key, start), keys.indexOf(key, start));
+      }
+    }
+    final result = view.map((k, v) => MapEntry(v, k));
+    source.clear();
+    expect(result, {1: "b", null: "a"});
+    expect(view.keys, isEmpty);
+  });
+
+  test("cast reads no keys and non-null lookups use a single probe", () {
+    final source = _TrackedMap();
+    final view = ListMapView(source);
+    expect(view.cast<int, num>()[1], 2);
+    expect(view.getOrThrow(1), 2);
+    expect(view.entry(1).value, 2);
+    expect(view.entryOrNull(1)!.value, 2);
+    expect(source.reads, 4);
+  });
+
   test("ordering", () {
     // 1) Regular usage
     ListMapView<String, int> listMapView =
@@ -35,22 +96,16 @@ void main() {
 
   test("[]=", () {
     final ListMapView<String, int> view = ListMapView({"b": 1, "a": 2, "c": 10});
-
-    // TODO: This is not yet supported, but will be in the future.
-    //    view["a"] = 2;
-    //    expect(view, {}                           );
     expect(() => view["a"] = 2, throwsUnsupportedError);
   });
 
   test("addAll", () {
     final ListMapView<String, int> view = ListMapView({"b": 1, "a": 2, "c": 10});
-    // TODO: This is not yet supported, but will be in the future.
     expect(() => view.addAll({"a": 3, "d": 10}), throwsUnsupportedError);
   });
 
-  test("addAll", () {
+  test("addEntries", () {
     final ListMapView<String, int> view = ListMapView({"b": 1, "a": 2, "c": 10});
-    // TODO: This is not yet supported, but will be in the future.
     expect(() => view.addEntries([MapEntry("a", 3), MapEntry("d", 10)]), throwsUnsupportedError);
   });
 
@@ -137,19 +192,16 @@ void main() {
 
   test("update", () {
     final ListMapView<String, int> view = ListMapView({"b": 1, "a": 2, "c": 10});
-    // TODO: This is not yet supported, but will be in the future.
-    expect(() => view.update("a", (int value) => 2 * value), throwsUnsupportedError);
+    expect(() => view.update("a", (_) => fail("Unexpected update")), throwsUnsupportedError);
   });
 
   test("updateAll", () {
     final ListMapView<String, int> view = ListMapView({"b": 1, "a": 2, "c": 10});
-    // TODO: This is not yet supported, but will be in the future.
-    expect(() => view.updateAll((String key, int value) => 2 * value), throwsUnsupportedError);
+    expect(() => view.updateAll((_, __) => fail("Unexpected update")), throwsUnsupportedError);
   });
 
   test("shuffle", () {
     final ListMapView<String, int> view = ListMapView({"b": 1, "a": 2, "c": 10});
-    // TODO: This is not yet supported, but will be in the future.
     expect(() => view.shuffle(Random(0)), throwsUnsupportedError);
   });
 
@@ -206,7 +258,6 @@ void main() {
 
   test("sort", () {
     final ListMapView<String, int> view = ListMapView({"b": 1, "a": 2, "c": 10});
-    // TODO: This is not yet supported, but will be in the future.
     expect(() => view.sort(), throwsUnsupportedError);
   });
 
@@ -266,4 +317,24 @@ void main() {
     expect(listMapView.indexOfKey(""), -1);
     expect(listMapView.indexOfKey("a"), -1);
   });
+}
+
+class _TrackedMap extends MapView<int, int> {
+  _TrackedMap() : super({1: 2});
+  int reads = 0;
+
+  @override
+  Iterable<int> get keys => throw StateError("Unexpected traversal");
+
+  @override
+  bool containsKey(Object? key) => throw StateError("Unexpected second probe");
+
+  @override
+  int? operator [](Object? key) {
+    reads++;
+    return super[key];
+  }
+
+  @override
+  Map<RK, RV> cast<RK, RV>() => Map.castFrom<int, int, RK, RV>(this);
 }

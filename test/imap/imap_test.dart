@@ -1403,7 +1403,7 @@ void main() {
       error = _error;
     }
     expect(error is TypeError, isTrue);
-    expect(error.toString(), "type 'int' is not a subtype of type 'bool?' in type cast");
+    expect(error.toString(), contains("type 'int' is not a subtype of type 'bool?'"));
   });
 
   test("[]", () {

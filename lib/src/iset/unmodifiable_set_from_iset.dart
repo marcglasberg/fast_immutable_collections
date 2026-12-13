@@ -48,7 +48,27 @@ class UnmodifiableSetFromISet<T> with SetMixin<T> implements Set<T>, CanBeEmpty 
         _set = set;
 
   @override
-  bool add(T value) => throw UnsupportedError("Set is unmodifiable.");
+  bool add(T value) => _unsupported();
+
+  @override
+  void addAll(Iterable<T> elements) => _unsupported();
+
+  @override
+  void clear() => _unsupported();
+
+  @override
+  void removeAll(Iterable<Object?> elements) => _unsupported();
+
+  @override
+  void retainAll(Iterable<Object?> elements) => _unsupported();
+
+  @override
+  void removeWhere(bool Function(T) test) => _unsupported();
+
+  @override
+  void retainWhere(bool Function(T) test) => _unsupported();
+
+  Never _unsupported() => throw UnsupportedError("Set is unmodifiable.");
 
   @override
   bool contains(covariant T? element) => _iSet?.contains(element) ?? _set!.contains(element);
@@ -60,13 +80,38 @@ class UnmodifiableSetFromISet<T> with SetMixin<T> implements Set<T>, CanBeEmpty 
   }
 
   @override
-  bool remove(covariant Object value) => throw UnsupportedError("Set is unmodifiable.");
+  bool remove(covariant Object value) => _unsupported();
 
   @override
   Iterator<T> get iterator => _set?.iterator ?? _iSet!.iterator;
 
   @override
-  Set<T> toSet() => _set ?? _iSet!.toSet();
+  Set<T> toSet() {
+    final source = _iSet;
+    if (source == null) return _set!.toSet();
+    return Set<T>.of(source.config.sort ? source.flush : source);
+  }
+
+  // Preserve the equality of a native source. For an ISet, build only
+  // the result instead of copying everything and then removing items.
+  @override
+  Set<T> intersection(Set<Object?> other) =>
+      _set?.intersection(other) ??
+      {
+        for (final item in _iSet!)
+          if (other.contains(item)) item
+      };
+
+  @override
+  Set<T> difference(Set<Object?> other) =>
+      _set?.difference(other) ??
+      {
+        for (final item in _iSet!)
+          if (!other.contains(item)) item
+      };
+
+  @override
+  Set<R> cast<R>() => T == R ? this as Set<R> : super.cast<R>();
 
   @override
   int get length => _iSet?.length ?? _set!.length;

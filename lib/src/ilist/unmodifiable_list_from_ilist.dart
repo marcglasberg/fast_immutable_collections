@@ -7,6 +7,8 @@ import "dart:collection";
 import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:meta/meta.dart";
 
+import "list_view_iterable.dart";
+
 /// The [UnmodifiableListFromIList] is a relatively safe, unmodifiable [List] view that is built
 /// from an [IList] or another [List]. The construction of the [UnmodifiableListFromIList] is very
 /// fast, since it makes no copies of the given list items, but just uses it directly.
@@ -34,41 +36,129 @@ import "package:meta/meta.dart";
 /// See also: [ModifiableListFromIList]
 ///
 @immutable
-class UnmodifiableListFromIList<T> with ListMixin<T> implements List<T>, CanBeEmpty {
-  //
-  final IList<T>? _iList;
-  final List<T>? _list;
+class UnmodifiableListFromIList<T> extends UnmodifiableListView<T> implements CanBeEmpty {
+  final Iterable<T> _items;
 
-  /// Create an unmodifiable [List] view of type [UnmodifiableListFromIList], from an [ilist].
-  UnmodifiableListFromIList(IList<T>? ilist)
-      : _iList = (ilist != null) ? ilist : IList<T>(),
-        _list = null;
+  /// Create an unmodifiable [List] view from an [IList].
+  UnmodifiableListFromIList(IList<T>? ilist) : this._(ilist ?? IList<T>());
 
-  /// Create an unmodifiable [List] view of type [UnmodifiableListFromIList], from another [List].
-  UnmodifiableListFromIList.fromList(List<T> list)
-      : _iList = null,
-        _list = list;
+  /// Create an unmodifiable [List] view from another [List].
+  UnmodifiableListFromIList.fromList(List<T> list) : this._(list);
+
+  UnmodifiableListFromIList._(this._items) : super(_items);
+
+  // Keep the nullable arguments accepted by this view.
+  @override
+  void operator []=(int index, T? value) => throw UnsupportedError("List is unmodifiable.");
 
   @override
-  T operator [](int index) {
-    return (_iList != null) ? _iList[index] : _list![index];
+  void add(T? value) => throw UnsupportedError("List is unmodifiable.");
+
+  @override
+  List<R> cast<R>() => T == R ? this as List<R> : _CastList<T, R>(this);
+
+  // ListBase walks by index. On an unflushed IList each index can walk
+  // the entire chain of additions. Use its sequential operations instead.
+  @override
+  Iterator<T> get iterator => _items.iterator;
+
+  @override
+  bool any(bool Function(T) test) => _items.any(test);
+
+  @override
+  bool every(bool Function(T) test) => _items.every(test);
+
+  // The view can accept a wider result from combine or orElse than
+  // the original collection does.
+  bool get _chained => _items is IList<T> && !_items.isFlushed;
+
+  @override
+  T firstWhere(bool Function(T) test, {T Function()? orElse}) => _chained
+      ? ListViewIterable(this).firstWhere(test, orElse: orElse)
+      : super.firstWhere(test, orElse: orElse);
+
+  @override
+  T singleWhere(bool Function(T) test, {T Function()? orElse}) => _chained
+      ? ListViewIterable(this).singleWhere(test, orElse: orElse)
+      : super.singleWhere(test, orElse: orElse);
+
+  @override
+  T reduce(T Function(T, T) combine) =>
+      _chained ? ListViewIterable(this).reduce(combine) : super.reduce(combine);
+
+  @override
+  void forEach(void Function(T) action) => _items.forEach(action);
+
+  @override
+  R fold<R>(R initialValue, R Function(R, T) combine) => _items.fold(initialValue, combine);
+
+  @override
+  Iterable<R> map<R>(R Function(T) f) => _items.map(f);
+
+  @override
+  Iterable<T> skip(int count) => _items.skip(count);
+
+  @override
+  Iterable<T> take(int count) => _items.take(count);
+
+  @override
+  Iterable<T> getRange(int start, int end) {
+    final items = _items;
+    if (items is List<T>) return items.getRange(start, end);
+    RangeError.checkValidRange(start, end, length);
+    return items.skip(start).take(end - start);
   }
 
   @override
-  void operator []=(int index, T? value) => throw UnsupportedError("List in unmodifiable.");
+  bool contains(Object? element) {
+    for (final item in _items) {
+      if (item == element) return true;
+    }
+    return false;
+  }
 
   @override
-  int get length => (_iList != null) ? _iList.length : _list!.length;
+  int indexOf(Object? element, [int start = 0]) =>
+      _chained ? indexWhere((e) => e == element, start) : super.indexOf(element, start);
 
   @override
-  set length(int newLength) => throw UnsupportedError("List in unmodifiable.");
+  int indexWhere(bool Function(T) test, [int start = 0]) {
+    if (!_chained) return super.indexWhere(test, start);
+    if (start >= length) return -1;
+    var i = 0;
+    for (final item in _items) {
+      if (i >= start && test(item)) return i;
+      i++;
+    }
+    return -1;
+  }
 
   @override
-  void add(T? value) => throw UnsupportedError("List in unmodifiable.");
+  List<T> toList({bool growable = true}) {
+    final items = _items;
+    return List<T>.of(items is List<T> ? items : this, growable: growable);
+  }
 
   @override
-  void addAll(Iterable<T> values) => throw UnsupportedError("List in unmodifiable.");
+  Set<T> toSet() => Set<T>.of(_items);
 
   /// Locks the list, returning an *immutable* list ([IList]).
-  IList<T?>? get lock => (_iList != null) ? _iList : _list!.lock;
+  IList<T?>? get lock {
+    final items = _items;
+    return items is IList<T> ? items : (items as List<T>).lock;
+  }
+}
+
+// List.cast passes Object? arguments to the original list without
+// reading the elements as the narrower type.
+class _CastList<S, T> extends UnmodifiableListView<T> {
+  final UnmodifiableListFromIList<S> source;
+
+  _CastList(this.source) : super(source._items.cast<T>());
+
+  @override
+  bool contains(Object? element) => source.contains(element);
+
+  @override
+  List<R> cast<R>() => source.cast<R>();
 }

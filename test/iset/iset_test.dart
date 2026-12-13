@@ -709,6 +709,19 @@ void main() {
     expect(iset.cast<num>(), isA<Iterable<num>>());
   });
 
+  test("cast cannot expose a writable ListSet", () {
+    final source = <Object?>{1, "x", null}.lock;
+    for (final set in [source, source.add(4), source.add(5).flush]) {
+      final cast = set.cast<int>();
+      expect(cast, isNot(isA<List>()));
+      expect(cast.first, 1);
+      expect(() => cast.toList(), throwsA(isA<TypeError>()));
+      expect(cast.cast<Object?>(), orderedEquals(set));
+      expect(set.cast<Object?>(), isNot(isA<List>()));
+      expect(set.contains("x"), isTrue);
+    }
+  });
+
   test("contains", () {
     final ISet<int> iset = {1, 2, 3}.lock.add(4).addAll({5, 6});
     expect(iset.contains(2), isTrue);
@@ -985,7 +998,8 @@ void main() {
   });
 
   test("whereType", () {
-    expect((<num>{1, 2, 1.5}.lock.whereType<double>()), {1.5});
+    final numbers = <num>{1, 2, 1.5};
+    expect(numbers.lock.whereType<double>(), numbers.whereType<double>());
   });
 
   test("toString", () {

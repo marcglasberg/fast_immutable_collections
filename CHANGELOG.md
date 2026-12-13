@@ -2,6 +2,24 @@ Sponsored by [MyText.ai](https://mytext.ai)
 
 [![](./example/SponsoredByMyTextAi.jpg)](https://mytext.ai)
 
+## 12.1.0
+
+* Added `indexWhere`, `lastIndexOf`, `lastIndexWhere`, `sublist` and `reversed` to `ListSetView`.
+
+* `ListMap` now supports `update`, `updateAll`, `addAll` and `addEntries` for existing keys.
+
+* `ListSet` now supports replacing items by index, `first` or `last` while preserving uniqueness.
+  Fixed `ISet.cast` exposing the mutable backing set.
+
+* Documented JavaScript number handling in `IList.whereType` and `ISet.whereType`.
+
+* Reduced memory use and/or fixed bugs in `ReversedListView`, `ListSetView`,
+  `ListMapView`, `UnmodifiableListFromIList`, `UnmodifiableSetFromISet`,
+  `UnmodifiableMapFromIMap`, `ModifiableListFromIList`, `ModifiableSetFromISet`
+  and `ModifiableMapFromIMap`.
+
+* Fixed `ListSet.lastIndexWhere` on JavaScript for starts beyond the last index.
+
 ## 12.0.2
 
 * Small performance improvement when comparing collections.

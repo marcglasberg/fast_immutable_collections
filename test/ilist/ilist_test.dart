@@ -968,7 +968,8 @@ void main() {
   });
 
   test("whereType", () {
-    expect(<num>[1, 2, 1.5].lock.whereType<double>(), [1.5]);
+    final numbers = <num>[1, 2, 1.5];
+    expect(numbers.lock.whereType<double>(), numbers.whereType<double>());
   });
 
   test("iterator", () {
@@ -1168,14 +1169,13 @@ void main() {
 
   test("lastIndexWhere", () {
     // 1) Regular usage
-    IList<String> ilist = ["do", "re", "mi", "re"].lock;
+    final IList<String> ilist = ["do", "re", "mi", "re"].lock;
     expect(ilist.lastIndexWhere((String? note) => note!.startsWith("r")), 3);
     expect(ilist.lastIndexWhere((String? note) => note!.startsWith("r"), 2), 1);
     expect(ilist.lastIndexWhere((String? note) => note!.startsWith("k")), -1);
 
-    // 2) Start cannot be smaller than zero
-    ilist = ["do", "re", "mi", "re"].lock;
-    expect(() => ilist.lastIndexWhere((String? element) => false, -1), throwsArgumentError);
+    expect(() => ilist.lastIndexWhere((_) => true, -1), throwsArgumentError);
+    expect(ilist.lastIndexWhere((_) => true, ilist.length), 3);
   });
 
   test("replaceFirst", () {

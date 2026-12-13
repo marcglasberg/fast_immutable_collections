@@ -199,7 +199,8 @@ void main() {
   });
 
   test("whereType", () {
-    expect((LExample(<num>[1, 2, 1.5]).whereType<double>()), [1.5]);
+    final numbers = <num>[1, 2, 1.5];
+    expect(LExample(numbers).whereType<double>(), numbers.whereType<double>());
   });
 
   test("toList", () {
