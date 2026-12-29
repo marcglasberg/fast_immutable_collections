@@ -1095,6 +1095,11 @@ void main() {
     expect([10, 2, 4, 6, 5].lock.sortOrdered((int a, int b) => a.compareTo(b)), [2, 4, 5, 6, 10]);
   });
 
+  test("sortLike keeps duplicates", () {
+    expect([1, 2, 1, 3, 3].lock.sortLike(const [3, 1]), [3, 3, 1, 1, 2]);
+    expect([1, 2].lock.sortLike(const [2, 2, 1]), [2, 1]);
+  });
+
   test("sortLike", () {
     expect([10, 2, 4, 6, 5].lock.sortLike(const [4, 2]), [4, 2, 10, 6, 5]);
   });

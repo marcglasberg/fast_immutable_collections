@@ -190,6 +190,15 @@ void main() {
         ["a", "abc", "ab"]);
   });
 
+  test("sortedLike keeps duplicates", () {
+    expect([1, 2, 1, 3, 3].sortedLike([3, 1]), [3, 3, 1, 1, 2]);
+    expect([2, 4, 2, 1].sortedLike([1]), [1, 2, 4, 2]);
+    expect([1, 2].sortedLike([2, 2, 1]), [2, 1]);
+
+    final List<int> list = [1, 2, 1]..sortLike([2, 1]);
+    expect(list, [2, 1, 1]);
+  });
+
   test("sortedLike", () {
     expect([1, 2, 3].sortedLike([1, 2, 3]), [1, 2, 3]);
     expect([1, 2, 3].sortedLike(<int>[]), [1, 2, 3]);

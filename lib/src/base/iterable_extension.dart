@@ -266,20 +266,16 @@ extension FicIterableExtension<T> on Iterable<T> {
   /// Items of [ordering] which are not found in the original list are ignored.
   ///
   List<T> sortedLike(Iterable ordering) {
-    final Set<T> thisSet = Set.of(this);
-    final Set<dynamic> otherSet = Set<dynamic>.of(ordering);
-
-    final DiffAndIntersectResult<T, dynamic> result = thisSet.diffAndIntersect<dynamic>(
-      otherSet,
-      diffThisMinusOther: true,
-      diffOtherMinusThis: false,
-      intersectThisWithOther: false,
-      intersectOtherWithThis: true,
-    );
-
-    final List<T> intersectOtherWithThis = result.intersectOtherWithThis ?? [];
-    final List<T> diffThisMinusOther = result.diffThisMinusOther ?? [];
-    return intersectOtherWithThis.followedBy(diffThisMinusOther).toList();
+    final Set<dynamic> ranked = Set<dynamic>.of(ordering);
+    final Map<dynamic, List<T>> found = <dynamic, List<T>>{};
+    final List<T> others = [];
+    for (final T item in this) {
+      if (ranked.contains(item))
+        (found[item] ??= []).add(item);
+      else
+        others.add(item);
+    }
+    return [for (final dynamic item in ranked) ...?found[item], ...others];
   }
 
   /// Returns a new list where [newItems] are added or updated, by their [id]

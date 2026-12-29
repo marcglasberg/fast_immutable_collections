@@ -2175,15 +2175,7 @@ abstract class L<T> implements Iterable<T>, ChainNode {
   /// Note: Not very efficient at the moment (will be improved in the future).
   /// Please use for a small number of items.
   ///
-  L<T> sortLike(Iterable<T> ordering) {
-    final Set<T> orderingSet = Set.of(ordering);
-    final Set<T> newSet = Set.of(this);
-    final Set<T> intersection = orderingSet.intersection(newSet);
-    final Set<T> difference = newSet.difference(orderingSet);
-    final List<T> result = ordering.where((element) => intersection.contains(element)).toList();
-    result.addAll(difference);
-    return LFlat<T>.unsafe(result);
-  }
+  L<T> sortLike(Iterable<T> ordering) => LFlat<T>.unsafe(sortedLike(ordering));
 
   @override
   bool any(Predicate<T> test) => iter.any(test);
